@@ -1,0 +1,8 @@
+@RestController
+public class QuickTestController {
+
+    @GetMapping("/files")
+    public Map<String, String> smoke() {
+        return Map.of("ok","files endpoint reachable");
+    }
+}

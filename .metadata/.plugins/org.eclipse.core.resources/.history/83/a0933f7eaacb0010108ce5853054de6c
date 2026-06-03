@@ -1,0 +1,5 @@
+package com.filesharing.backend.service;
+
+public class FileStorageServiceImpl {
+
+}

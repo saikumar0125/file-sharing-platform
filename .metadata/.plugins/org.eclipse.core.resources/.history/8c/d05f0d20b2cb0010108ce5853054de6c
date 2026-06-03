@@ -1,0 +1,6 @@
+package com.filesharing.backend.exception;
+
+public class MyFileNotFoundException extends RuntimeException {
+    public MyFileNotFoundException(String msg) { super(msg); }
+    public MyFileNotFoundException(String msg, Throwable t) { super(msg, t); }
+}

@@ -1,0 +1,5 @@
+package com.filesharing.backend.exception;
+
+public class MyFileNotFoundException {
+
+}

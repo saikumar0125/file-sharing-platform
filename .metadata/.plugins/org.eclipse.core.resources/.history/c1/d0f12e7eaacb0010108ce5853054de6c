@@ -1,0 +1,5 @@
+package com.filesharing.backend.repository;
+
+public interface FileRepository {
+
+}

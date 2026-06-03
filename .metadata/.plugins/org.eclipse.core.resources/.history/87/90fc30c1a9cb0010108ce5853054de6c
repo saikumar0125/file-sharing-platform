@@ -1,0 +1,72 @@
+package com.filesharing.backend.service;
+
+import com.filesharing.backend.config.FileStorageProperties;
+import com.filesharing.backend.exception.FileStorageException;
+import com.filesharing.backend.exception.MyFileNotFoundException;
+import com.filesharing.backend.model.FileEntity;
+import com.filesharing.backend.repository.FileRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.net.MalformedURLException;
+import java.nio.file.*;
+
+@Service
+public class FileStorageServiceImpl implements FileStorageService {
+
+    private final Path fileStorageLocation;
+    private final FileRepository fileRepository;
+
+    @Autowired
+    public FileStorageServiceImpl(FileStorageProperties properties, FileRepository fileRepository) {
+        this.fileRepository = fileRepository;
+        this.fileStorageLocation = Paths.get(properties.getUploadDir()).toAbsolutePath().normalize();
+        try {
+            Files.createDirectories(this.fileStorageLocation);
+        } catch (Exception ex) {
+            throw new FileStorageException("Could not create upload directory.", ex);
+        }
+    }
+
+    @Override
+    public String storeFile(MultipartFile file) {
+        String original = StringUtils.cleanPath(file.getOriginalFilename());
+        try {
+            if (original.contains("..")) {
+                throw new FileStorageException("Invalid path sequence " + original);
+            }
+            // optionally rename to avoid collisions
+            String fileName = System.currentTimeMillis() + "_" + original;
+            Path targetLocation = this.fileStorageLocation.resolve(fileName);
+            Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+
+            // save metadata to DB (optional)
+            FileEntity entity = new FileEntity();
+            entity.setFileName(original);
+            entity.setFileType(file.getContentType());
+            entity.setSize(file.getSize());
+            entity.setStoragePath(targetLocation.toString());
+            fileRepository.save(entity);
+
+            return fileName; // return stored file name
+        } catch (IOException ex) {
+            throw new FileStorageException("Could not store file " + original, ex);
+        }
+    }
+
+    @Override
+    public Path loadFileAsPath(String fileName) {
+        try {
+            Path filePath = this.fileStorageLocation.resolve(fileName).normalize();
+            if(!Files.exists(filePath)) {
+                throw new MyFileNotFoundException("File not found " + fileName);
+            }
+            return filePath;
+        } catch (InvalidPathException ex) {
+            throw new MyFileNotFoundException("File not found " + fileName, ex);
+        }
+    }
+}

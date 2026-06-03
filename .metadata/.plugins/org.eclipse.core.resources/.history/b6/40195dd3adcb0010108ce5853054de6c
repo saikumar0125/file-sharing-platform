@@ -1,0 +1,9 @@
+spring.application.name=backend
+server.port=8080
+
+spring.servlet.multipart.enabled=true
+spring.servlet.multipart.max-file-size=200MB
+spring.servlet.multipart.max-request-size=200MB
+
+# custom property used by FileStorageProperties
+file.upload-dir=uploads
